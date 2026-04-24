@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S-AI // SOVEREIGN FLIGHT — Classified Ops</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap');
+
+  :root {
+    --bg:        #030a06;
+    --panel:     #070f09;
+    --grid:      #0d1f11;
+    --green:     #00ff6a;
+    --green-dim: #007f35;
+    --green-glow:#00ff6a66;
+    --teal:      #00e5cc;
+    --amber:     #ffb700;
+    --red:       #ff3d3d;
+    --text:      #a8ffcc;
+    --text-dim:  #3d8a5a;
+    --border:    #1a3d25;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ─── SCANLINES OVERLAY ─── */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events:none;
+    z-index:100;
+  }
+
+  /* ─── GRID BACKGROUND ─── */
+  body::after {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* ─── HEADER BAR ─── */
+  #header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    background: linear-gradient(90deg, #000 0%, #030f06 40%, #030f06 60%, #000 100%);
+    border-bottom: 1px solid var(--green-dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 50;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-logo {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green-glow);
+    letter-spacing: 3px;
+  }
+
+  .brand-logo span {
+    color: var(--teal);
+    text-shadow: 0 0 10px #00e5cc66;
+  }
+
+  .brand-tag {
+    font-size: 9px;
+    color: var(--green-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .status-pill {
+    border: 1px solid var(--green-dim);
+    padding: 2px 8px;
+    font-size: 9px;
+    color: var(--green);
+    letter-spacing: 2px;
+    text-shadow: 0 0 6px var(--green-glow);
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ─── MAIN LAYOUT ─── */
+  #wrapper {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 44px;
+    padding: 8px;
+  }
+
+  /* ─── HUD TOP ROW ─── */
+  #hud-top {
+    display: flex;
+    gap: 8px;
+    width: 800px;
+  }
+
+  .hud-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+
+  .hud-panel .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green);
+    text-shadow: 0 0 8px var(--green-glow);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .hud-panel .val.amber { color: var(--amber); text-shadow: 0 0 8px #ffb70066; }
+  .hud-panel .val.red   { color: var(--red);   text-shadow: 0 0 8px #ff3d3d66; }
+
+  .hud-flex { display:flex; gap:8px; flex:1; }
+
+  /* ─── GAME CANVAS ─── */
+  #gameCanvas {
+    display: block;
+    border: 1px solid var(--green-dim);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 20px rgba(0,255,106,0.15),
+      inset 0 0 60px rgba(0,0,0,0.5);
+    background: #000;
+  }
+
+  /* ─── HUD BOTTOM ROW ─── */
+  #hud-bottom {
+    display: flex;
+    gap: 8px;
+    width: 800px;
+    align-items: stretch;
+  }
+
+  .hud-wide {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* ─── HEALTH BAR ─── */
+  .health-track {
+    width: 100%;
+    height: 6px;
+    background: #0a1a0f;
+    border: 1px solid var(--border);
+    margin-top: 4px;
+    overflow: hidden;
+  }
+
+  #healthBar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--teal));
+    box-shadow: 0 0 8px var(--green-glow);
+    transition: width 0.2s, background 0.3s;
+    width: 100%;
+  }
+
+  /* ─── NEURAL NET SIDEBAR ─── */
+  #sidebar {
+    position: fixed;
+    right: 12px;
+    top: 54px;
+    bottom: 10px;
+    width: 160px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+  }
+
+  #sidebar canvas { width: 100%; }
+
+  .sidebar-label {
+    font-size: 8px;
+    color: var(--green-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+  }
+
+  .threat-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    padding: 2px 0;
+    border-bottom: 1px solid #0d1a0f;
+  }
+
+  .threat-val { color: var(--amber); }
+  .threat-val.low { color: var(--green); }
+  .threat-val.high { color: var(--red); animation: blink 0.8s infinite; }
+
+  /* ─── OVERLAY SCREENS ─── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+  }
+
+  .overlay-box {
+    background: var(--panel);
+    border: 1px solid var(--green-dim);
+    padding: 40px 56px;
+    text-align: center;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    box-shadow: 0 0 40px rgba(0,255,106,0.1);
+    max-width: 480px;
+  }
+
+  .overlay-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green-glow);
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+  }
+
+  .overlay-sub {
+    font-size: 10px;
+    color: var(--green-dim);
+    letter-spacing: 3px;
+    margin-bottom: 24px;
+  }
+
+  .overlay-stat {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin: 6px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .overlay-stat span { color: var(--teal); }
+
+  .overlay-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .btn {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 12px 36px;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+
+  .btn:hover {
+    background: var(--green);
+    color: #000;
+    box-shadow: 0 0 20px var(--green-glow);
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 20px;
+    margin: 16px 0;
+    text-align: left;
+  }
+
+  .ctrl { font-size: 10px; color: var(--text-dim); }
+  .ctrl kbd {
+    color: var(--teal);
+    background: #0d1f11;
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+  }
+
+  /* ─── FLASH MESSAGE ─── */
+  #flashMsg {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--amber);
+    text-shadow: 0 0 12px #ffb70099;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 150;
+  }
+
+  #flashMsg.show { opacity: 1; }
+
+  /* ─── CORNER DECORATIONS ─── */
+  .corner {
+    position: fixed;
+    width: 40px; height: 40px;
+    border-color: var(--green-dim);
+    border-style: solid;
+    opacity: 0.4;
+    z-index: 60;
+  }
+  .corner.tl { top:44px; left:0; border-width:1px 0 0 1px; }
+  .corner.tr { top:44px; right:0; border-width:1px 1px 0 0; }
+  .corner.bl { bottom:0; left:0; border-width:0 0 1px 1px; }
+  .corner.br { bottom:0; right:0; border-width:0 1px 1px 0; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="brand">
+    <div class="brand-logo">S<span>-AI</span></div>
+    <div style="display:flex; flex-direction:column; justify-content:center;">
+      <div class="brand-tag">Sovereign AI Capabilities</div>
+      <div class="brand-tag" style="color:#1a4a2a;">CLASSIFICATION: RESTRICTED</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span>OPS MODULE: SOVEREIGN FLIGHT v2.4</span>
+    <div class="status-pill">● LIVE</div>
+    <span id="clockDisplay">--:--:--</span>
+  </div>
+</div>
+
+<!-- CORNER DECORATIONS -->
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div>
+    <div class="sidebar-label">Neural Net Activity</div>
+    <canvas id="neuralCanvas" width="140" height="80"></canvas>
+  </div>
+  <div>
+    <div class="sidebar-label">Threat Index</div>
+    <div class="threat-row"><span>HOSTILES</span> <span class="threat-val" id="tHostiles">0</span></div>
+    <div class="threat-row"><span>MISSILES</span> <span class="threat-val" id="tMissiles">0</span></div>
+    <div class="threat-row"><span>DISTANCE</span> <span class="threat-val low" id="tDistance">---</span></div>
+    <div class="threat-row"><span>ALTITUDE</span> <span class="threat-val low" id="tAlt">---</span></div>
+  </div>
+  <div>
+    <div class="sidebar-label">S-AI Systems</div>
+    <div class="threat-row"><span>AUTOPILOT</span> <span class="threat-val low">OFF</span></div>
+    <div class="threat-row"><span>ECM</span> <span class="threat-val low">ACTIVE</span></div>
+    <div class="threat-row"><span>INFRA-AI</span> <span class="threat-val low">LINKED</span></div>
+    <div class="threat-row"><span>SOVEREIGN</span> <span class="threat-val low">SECURE</span></div>
+  </div>
+  <div>
+    <div class="sidebar-label">Waveform</div>
+    <canvas id="waveCanvas" width="140" height="40"></canvas>
+  </div>
+  <div style="flex:1; display:flex; align-items:flex-end;">
+    <div style="font-size:8px; color:#0d2a17; letter-spacing:1px; line-height:1.6;">
+      PURPOSE-BUILT FOR<br>GOVERNMENT · DEFENCE<br>NATIONAL SECURITY<br><br>
+      © S-AI TECHNOLOGIES<br>ALL RIGHTS RESERVED
+    </div>
+  </div>
+</div>
+
+<!-- MAIN WRAPPER -->
+<div id="wrapper">
+  <!-- HUD TOP -->
+  <div id="hud-top">
+    <div class="hud-flex">
+      <div class="hud-panel"><div class="val" id="scoreDisplay">000000</div>SCORE</div>
+      <div class="hud-panel"><div class="val amber" id="levelDisplay">01</div>LEVEL</div>
+      <div class="hud-panel"><div class="val" id="distDisplay">0000M</div>DIST</div>
+      <div class="hud-panel"><div class="val amber" id="speedDisplay">1.0x</div>SPEED</div>
+    </div>
+    <div class="hud-panel">
+      <div style="font-size:8px; letter-spacing:2px; margin-bottom:4px;">HULL INTEGRITY</div>
+      <div class="health-track"><div id="healthBar"></div></div>
+      <div style="font-size:9px; color:var(--green-dim); margin-top:2px;" id="hpText">100%</div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <canvas id="gameCanvas" width="800" height="380"></canvas>
+
+  <!-- HUD BOTTOM -->
+  <div id="hud-bottom">
+    <div class="hud-wide">
+      MISSION: Navigate sovereign airspace // Avoid terrain & hostiles // Collect data nodes
+    </div>
+    <div class="hud-wide" style="text-align:right; font-size:9px;">
+      HOLD <kbd style="color:var(--teal); font-family:monospace;">SPACE</kbd> or <kbd style="color:var(--teal); font-family:monospace;">↑</kbd> TO ASCEND &nbsp;|&nbsp; RELEASE TO DESCEND
+    </div>
+  </div>
+</div>
+
+<!-- FLASH MESSAGE -->
+<div id="flashMsg"></div>
+
+<!-- INTRO SCREEN -->
+<div class="overlay" id="introScreen">
+  <div class="overlay-box">
+    <div class="overlay-title">SOVEREIGN FLIGHT</div>
+    <div class="overlay-sub">S-AI // CLASSIFIED OPERATIONS MODULE</div>
+    <hr class="overlay-divider">
+    <div style="font-size:10px; color:var(--text-dim); letter-spacing:1px; margin-bottom:16px; text-align:left;">
+      Navigate the AI-sovereign airspace corridor. Avoid hostile terrain, rogue drones, and missile barrages. Collect intelligence nodes to boost your score.
+    </div>
+    <div class="controls-grid">
+      <div class="ctrl"><kbd>SPACE</kbd> / <kbd>↑</kbd> — Ascend</div>
+      <div class="ctrl"><kbd>↓</kbd> — Descend</div>
+      <div class="ctrl"><kbd>→</kbd> — Accelerate</div>
+      <div class="ctrl"><kbd>←</kbd> — Brake</div>
+    </div>
+    <hr class="overlay-divider">
+    <div style="font-size:9px; color:var(--text-dim);">CLEARANCE LEVEL: ALPHA-7 &nbsp;|&nbsp; OPERATOR AUTHENTICATED</div>
+    <button class="btn" onclick="startGame()">INITIATE MISSION</button>
+  </div>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div class="overlay" id="gameOverScreen" style="display:none;">
+  <div class="overlay-box">
+    <div class="overlay-title" style="color:var(--red); text-shadow:0 0 20px #ff3d3d66;">MISSION FAILED</div>
+    <div class="overlay-sub" style="color:#5a2020;">ASSET COMPROMISED — SOVEREIGN PERIMETER BREACHED</div>
+    <hr class="overlay-divider">
+    <div class="overlay-stat">FINAL SCORE <span id="goScore">0</span></div>
+    <div class="overlay-stat">DISTANCE FLOWN <span id="goDist">0</span></div>
+    <div class="overlay-stat">LEVEL REACHED <span id="goLevel">1</span></div>
+    <div class="overlay-stat">NODES COLLECTED <span id="goNodes">0</span></div>
+    <button class="btn" style="border-color:var(--red); color:var(--red);" onmouseover="this.style.background='var(--red)';this.style.color='#000'" onmouseout="this.style.background='transparent';this.style.color='var(--red)'" onclick="startGame()">RETRY MISSION</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// S-AI SOVEREIGN FLIGHT — GAME ENGINE
+// ─────────────────────────────────────────────────────────
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// ─── GAME STATE ───
+let state = 'idle'; // idle | playing | dead
+let score = 0, distance = 0, level = 1, hp = 100, nodesCollected = 0;
+let speed = 2.5, speedMult = 1.0;
+let frame = 0;
+
+// ─── PLAYER ───
+const player = {
+  x: 160, y: 190,
+  vy: 0,
+  thrust: false,
+  w: 52, h: 22,
+  bladeAngle: 0,
+  trail: [],
+  engineGlow: 0,
+};
+
+// ─── TERRAIN ───
+let terrainTop = [], terrainBot = [];
+const TERRAIN_W = 20;
+const COLS = Math.ceil(W / TERRAIN_W) + 4;
+
+function initTerrain() {
+  terrainTop = [];
+  terrainBot = [];
+  let topY = 80, botY = H - 80;
+  for (let i = 0; i < COLS + 4; i++) {
+    terrainTop.push(topY);
+    terrainBot.push(botY);
+    topY += (Math.random() - 0.5) * 12;
+    botY += (Math.random() - 0.5) * 12;
+    topY = Math.max(30, Math.min(topY, H * 0.35));
+    botY = Math.max(H * 0.62, Math.min(botY, H - 28));
+  }
+}
+
+let terrainOffset = 0;
+
+function scrollTerrain() {
+  terrainOffset += speed * speedMult;
+  while (terrainOffset >= TERRAIN_W) {
+    terrainOffset -= TERRAIN_W;
+    terrainTop.shift();
+    terrainBot.shift();
+    let lastTop = terrainTop[terrainTop.length - 1];
+    let lastBot = terrainBot[terrainBot.length - 1];
+    let newTop = lastTop + (Math.random() - 0.5) * (14 + level * 1.2);
+    let newBot = lastBot + (Math.random() - 0.5) * (14 + level * 1.2);
+    newTop = Math.max(30, Math.min(newTop, H * 0.35));
+    newBot = Math.max(H * 0.6, Math.min(newBot, H - 28));
+    // Ensure minimum gap
+    const gap = newBot - newTop;
+    if (gap < 130) {
+      const mid = (newTop + newBot) / 2;
+      newTop = mid - 65;
+      newBot = mid + 65;
+    }
+    terrainTop.push(newTop);
+    terrainBot.push(newBot);
+  }
+}
+
+// ─── OBSTACLES ───
+let obstacles = [];
+let obstacleCooldown = 0;
+
+function spawnObstacle() {
+  if (obstacleCooldown > 0) return;
+  const type = Math.random() < 0.5 ? 'drone' : 'missile';
+  const idx = Math.floor(W / TERRAIN_W) + 2;
+  const topY = terrainTop[idx] || 80;
+  const botY = terrainBot[idx] || H - 80;
+  const y = topY + 30 + Math.random() * (botY - topY - 60);
+  obstacles.push({
+    x: W + 30, y,
+    vx: -(speed * speedMult + 1 + level * 0.3),
+    vy: type === 'missile' ? (Math.random() - 0.5) * 1.5 : 0,
+    type,
+    w: type === 'drone' ? 22 : 18,
+    h: type === 'drone' ? 14 : 8,
+    rot: 0, dead: false,
+    wobble: Math.random() * Math.PI * 2
+  });
+  obstacleCooldown = 60 + Math.floor(80 / (level * 0.5 + 1));
+}
+
+// ─── DATA NODES ───
+let nodes = [];
+let nodeCooldown = 0;
+
+function spawnNode() {
+  if (nodeCooldown > 0) return;
+  if (Math.random() < 0.3) {
+    const idx = Math.floor(W / TERRAIN_W) + 2;
+    const topY = terrainTop[idx] || 80;
+    const botY = terrainBot[idx] || H - 80;
+    const y = topY + 20 + Math.random() * (botY - topY - 40);
+    nodes.push({ x: W + 20, y, r: 8, pulse: 0, collected: false, vy: 0 });
+    nodeCooldown = 90 + Math.random() * 60;
+  }
+}
+
+// ─── PARTICLES ───
+let particles = [];
+
+function spawnParticles(x, y, color, count = 8) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 6,
+      vy: (Math.random() - 0.5) * 6,
+      life: 1, decay: 0.04 + Math.random() * 0.04,
+      color, size: 2 + Math.random() * 3
+    });
+  }
+}
+
+// ─── INPUT ───
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ─── COLLISION ───
+function checkTerrainCollision() {
+  const seg = Math.floor((player.x - terrainOffset % TERRAIN_W) / TERRAIN_W);
+  for (let s = seg - 1; s <= seg + 2; s++) {
+    const ts = terrainTop[Math.max(0, Math.min(s, terrainTop.length - 1))];
+    const bs = terrainBot[Math.max(0, Math.min(s, terrainBot.length - 1))];
+    const px = s * TERRAIN_W - terrainOffset % TERRAIN_W;
+    if (player.x + player.w / 2 > px && player.x - player.w / 2 < px + TERRAIN_W) {
+      if (player.y - player.h / 2 < ts) return true;
+      if (player.y + player.h / 2 > bs) return true;
+    }
+  }
+  if (player.x - player.w / 2 < 0) return true;
+  return false;
+}
+
+function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+// ─── FLASH ───
+let flashTimeout = null;
+function flash(msg, duration = 1200) {
+  const el = document.getElementById('flashMsg');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(flashTimeout);
+  flashTimeout = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// ─── GAME START ───
+function startGame() {
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('gameOverScreen').style.display = 'none';
+  state = 'playing';
+  score = 0; distance = 0; level = 1; hp = 100; nodesCollected = 0;
+  speed = 2.5; speedMult = 1.0; frame = 0;
+  player.x = 160; player.y = 190; player.vy = 0; player.trail = [];
+  obstacles = []; nodes = []; particles = [];
+  obstacleCooldown = 80; nodeCooldown = 60;
+  initTerrain();
+  terrainOffset = 0;
+}
+
+// ─── DRAW TERRAIN ───
+function drawTerrain() {
+  // Top
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let i = 0; i < terrainTop.length; i++) {
+    ctx.lineTo(i * TERRAIN_W - terrainOffset % TERRAIN_W, terrainTop[i]);
+  }
+  ctx.lineTo(W, 0);
+  ctx.closePath();
+
+  const topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.4);
+  topGrad.addColorStop(0, '#001a08');
+  topGrad.addColorStop(1, '#0a2012');
+  ctx.fillStyle = topGrad;
+  ctx.fill();
+
+  // Top edge glow
+  ctx.beginPath();
+  for (let i = 0; i < terrainTop.length; i++) {
+    i === 0 ? ctx.moveTo(0, terrainTop[0]) :
+    ctx.lineTo(i * TERRAIN_W - terrainOffset % TERRAIN_W, terrainTop[i]);
+  }
+  ctx.strokeStyle = '#00ff6a';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = '#00ff6a';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Bottom
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let i = 0; i < terrainBot.length; i++) {
+    ctx.lineTo(i * TERRAIN_W - terrainOffset % TERRAIN_W, terrainBot[i]);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+
+  const botGrad = ctx.createLinearGradient(0, H * 0.6, 0, H);
+  botGrad.addColorStop(0, '#0a2012');
+  botGrad.addColorStop(1, '#001a08');
+  ctx.fillStyle = botGrad;
+  ctx.fill();
+
+  // Bottom edge glow
+  ctx.beginPath();
+  for (let i = 0; i < terrainBot.length; i++) {
+    i === 0 ? ctx.moveTo(0, terrainBot[0]) :
+    ctx.lineTo(i * TERRAIN_W - terrainOffset % TERRAIN_W, terrainBot[i]);
+  }
+  ctx.strokeStyle = '#00ff6a';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = '#00ff6a';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+// ─── DRAW HELICOPTER ───
+function drawHelicopter() {
+  const x = player.x, y = player.y;
+  player.bladeAngle += 0.22 + (player.thrust ? 0.12 : 0);
+
+  // Trail
+  player.trail.push({ x, y, a: 0.6 });
+  if (player.trail.length > 14) player.trail.shift();
+  player.trail.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(p.x - 12, p.y + 3, 3 * (i / player.trail.length), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(0,255,106,${p.a * i / player.trail.length * 0.25})`;
+    ctx.fill();
+  });
+
+  // Engine glow
+  if (player.thrust) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 40);
+    g.addColorStop(0, 'rgba(0,255,106,0.08)');
+    g.addColorStop(1, 'rgba(0,255,106,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 40, y - 40, 80, 80);
+  }
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Exhaust
+  if (player.thrust) {
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(-28 - i * 4, 5 + (Math.random() - 0.5) * 4, 3 - i, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,180,0,${0.6 - i * 0.2})`;
+      ctx.fill();
+    }
+  }
+
+  // Body
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 22, 9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a2518';
+  ctx.fill();
+  ctx.strokeStyle = '#00ff6a';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Cockpit
+  ctx.beginPath();
+  ctx.ellipse(8, 0, 10, 7, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#001a10';
+  ctx.fill();
+  ctx.strokeStyle = '#00e5cc';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // Cockpit inner glow
+  ctx.beginPath();
+  ctx.ellipse(9, 0, 6, 4, 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,229,204,0.15)';
+  ctx.fill();
+
+  // Tail
+  ctx.beginPath();
+  ctx.moveTo(-22, 2);
+  ctx.lineTo(-28, -4);
+  ctx.lineTo(-32, -4);
+  ctx.lineTo(-32, 2);
+  ctx.closePath();
+  ctx.fillStyle = '#081a10';
+  ctx.fill();
+  ctx.strokeStyle = '#007f35';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // Tail rotor
+  ctx.save();
+  ctx.translate(-32, -1);
+  ctx.rotate(player.bladeAngle * 2);
+  for (let i = 0; i < 2; i++) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 6, 1.5, i * Math.PI / 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#00ff6a55';
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Landing skids
+  ctx.strokeStyle = '#007f35';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-14, 10); ctx.lineTo(-8, 14); ctx.moveTo(12, 10); ctx.lineTo(6, 14);
+  ctx.moveTo(-8, 14); ctx.lineTo(6, 14);
+  ctx.stroke();
+
+  // Main rotor
+  ctx.save();
+  ctx.translate(2, -8);
+  ctx.rotate(player.bladeAngle);
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(Math.PI * 2 / 3);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 24, 3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,255,106,0.18)';
+    ctx.strokeStyle = 'rgba(0,255,106,0.5)';
+    ctx.lineWidth = 0.5;
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#00ff6a';
+  ctx.fill();
+  ctx.restore();
+
+  // S-AI decal
+  ctx.font = '5px Orbitron';
+  ctx.fillStyle = 'rgba(0,229,204,0.7)';
+  ctx.fillText('S-AI', -6, 5);
+
+  ctx.restore();
+}
+
+// ─── DRAW OBSTACLES ───
+function drawObstacle(ob) {
+  ctx.save();
+  ctx.translate(ob.x, ob.y);
+  ctx.rotate(ob.rot);
+
+  if (ob.type === 'drone') {
+    // Drone body
+    ctx.beginPath();
+    ctx.rect(-ob.w / 2, -ob.h / 2, ob.w, ob.h);
+    ctx.fillStyle = '#1a0a0a';
+    ctx.fill();
+    ctx.strokeStyle = '#ff3d3d';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Rotors
+    ob.bladeA = (ob.bladeA || 0) + 0.3;
+    for (let side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * (ob.w / 2 - 2), -ob.h / 2);
+      ctx.rotate(ob.bladeA);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 1.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,61,61,0.3)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // LED
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fillStyle = frame % 20 < 10 ? '#ff3d3d' : '#ff0000';
+    ctx.shadowColor = '#ff3d3d';
+    ctx.shadowBlur = 6;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,61,61,0.4)';
+    ctx.font = '5px Share Tech Mono';
+    ctx.fillText('ROGUE', -10, -ob.h / 2 - 3);
+
+  } else {
+    // Missile
+    ctx.beginPath();
+    ctx.moveTo(ob.w / 2, 0);
+    ctx.lineTo(-ob.w / 2, -ob.h / 2);
+    ctx.lineTo(-ob.w / 2 + 4, 0);
+    ctx.lineTo(-ob.w / 2, ob.h / 2);
+    ctx.closePath();
+    ctx.fillStyle = '#1f0a0a';
+    ctx.fill();
+    ctx.strokeStyle = '#ff6600';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Exhaust
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(-ob.w / 2 - i * 3, (Math.random() - 0.5) * 3, 2.5 - i * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,${100 + i * 50},0,${0.7 - i * 0.2})`;
+      ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255,100,0,0.5)';
+    ctx.font = '5px Share Tech Mono';
+    ctx.fillText('INBOUND', -10, -ob.h / 2 - 3);
+  }
+
+  ctx.restore();
+}
+
+// ─── DRAW NODE ───
+function drawNode(nd) {
+  nd.pulse = (nd.pulse + 0.06) % (Math.PI * 2);
+  const r = nd.r + Math.sin(nd.pulse) * 2;
+  ctx.save();
+  ctx.translate(nd.x, nd.y);
+
+  // Outer pulse ring
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(0,229,204,${0.2 + Math.sin(nd.pulse) * 0.15})`;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Core
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, '#00e5cc');
+  g.addColorStop(1, 'rgba(0,229,204,0)');
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  // Hex icon
+  ctx.rotate(nd.pulse * 0.3);
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    i === 0 ? ctx.moveTo(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6)
+             : ctx.lineTo(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = '#00e5cc';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// ─── DRAW PARTICLES ───
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fillStyle = p.color.replace('1)', `${p.life})`);
+    ctx.fill();
+  });
+}
+
+// ─── DRAW BG ELEMENTS ───
+function drawBackground() {
+  // Scrolling grid lines on background
+  ctx.strokeStyle = 'rgba(0,255,106,0.04)';
+  ctx.lineWidth = 1;
+  const offset = (frame * speed * speedMult) % 80;
+  for (let x = -offset; x < W; x += 80) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0); ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+
+  // Neural dot field
+  ctx.fillStyle = 'rgba(0,255,106,0.06)';
+  for (let i = 0; i < 8; i++) {
+    const nx = ((frame * 0.8 + i * 133) % (W + 40)) - 20;
+    const ny = 60 + (i * 47) % (H - 120);
+    ctx.beginPath();
+    ctx.arc(nx, ny, 1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ─── HUD UPDATE ───
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = String(score).padStart(6, '0');
+  document.getElementById('levelDisplay').textContent = String(level).padStart(2, '0');
+  document.getElementById('distDisplay').textContent = String(Math.floor(distance)).padStart(4, '0') + 'M';
+  document.getElementById('speedDisplay').textContent = speedMult.toFixed(1) + 'x';
+
+  const pct = Math.max(0, hp);
+  document.getElementById('healthBar').style.width = pct + '%';
+  document.getElementById('hpText').textContent = pct + '%';
+  if (pct <= 30) {
+    document.getElementById('healthBar').style.background = 'linear-gradient(90deg, #ff3d3d, #ff6600)';
+    document.getElementById('healthBar').style.boxShadow = '0 0 8px #ff3d3d66';
+  } else if (pct <= 60) {
+    document.getElementById('healthBar').style.background = 'linear-gradient(90deg, #ffb700, #ffcc00)';
+    document.getElementById('healthBar').style.boxShadow = '0 0 8px #ffb70066';
+  } else {
+    document.getElementById('healthBar').style.background = 'linear-gradient(90deg, #00ff6a, #00e5cc)';
+    document.getElementById('healthBar').style.boxShadow = '0 0 8px rgba(0,255,106,0.4)';
+  }
+
+  // Sidebar
+  document.getElementById('tHostiles').textContent = obstacles.filter(o => o.type === 'drone').length;
+  document.getElementById('tMissiles').textContent = obstacles.filter(o => o.type === 'missile').length;
+  document.getElementById('tDistance').textContent = Math.floor(distance) + 'M';
+  document.getElementById('tAlt').textContent = Math.floor(H - player.y) + 'U';
+
+  // Clock
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    now.getHours().toString().padStart(2,'0') + ':' +
+    now.getMinutes().toString().padStart(2,'0') + ':' +
+    now.getSeconds().toString().padStart(2,'0') + 'Z';
+}
+
+// ─── NEURAL CANVAS ───
+const neuralCtx = document.getElementById('neuralCanvas').getContext('2d');
+const neuralNodes2 = Array.from({length:12}, (_,i) => ({
+  x: 10 + Math.random() * 120, y: 5 + Math.random() * 70,
+  vx: (Math.random()-0.5)*0.3, vy: (Math.random()-0.5)*0.3,
+  active: Math.random() > 0.5
+}));
+
+function drawNeural() {
+  neuralCtx.fillStyle = '#030a06';
+  neuralCtx.fillRect(0, 0, 140, 80);
+  neuralNodes2.forEach(n => {
+    n.x += n.vx; n.y += n.vy;
+    if (n.x < 0 || n.x > 140) n.vx *= -1;
+    if (n.y < 0 || n.y > 80) n.vy *= -1;
+    if (Math.random() < 0.01) n.active = !n.active;
+  });
+  neuralNodes2.forEach((a, i) => {
+    neuralNodes2.forEach((b, j) => {
+      if (j <= i) return;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 50) {
+        neuralCtx.beginPath();
+        neuralCtx.moveTo(a.x, a.y); neuralCtx.lineTo(b.x, b.y);
+        neuralCtx.strokeStyle = `rgba(0,255,106,${(1 - d/50) * 0.3})`;
+        neuralCtx.lineWidth = 0.5;
+        neuralCtx.stroke();
+      }
+    });
+    neuralCtx.beginPath();
+    neuralCtx.arc(a.x, a.y, a.active ? 2.5 : 1.5, 0, Math.PI * 2);
+    neuralCtx.fillStyle = a.active ? '#00ff6a' : '#007f35';
+    neuralCtx.fill();
+  });
+}
+
+// ─── WAVEFORM ───
+const waveCtx = document.getElementById('waveCanvas').getContext('2d');
+let waveFrame = 0;
+
+function drawWave() {
+  waveCtx.fillStyle = '#030a06';
+  waveCtx.fillRect(0, 0, 140, 40);
+  waveCtx.beginPath();
+  for (let x = 0; x < 140; x++) {
+    const y = 20 + Math.sin((x + waveFrame) * 0.15) * 8
+                  + Math.sin((x + waveFrame) * 0.07) * 5
+                  + (Math.random() - 0.5) * (state === 'playing' ? 3 : 1);
+    x === 0 ? waveCtx.moveTo(x, y) : waveCtx.lineTo(x, y);
+  }
+  waveCtx.strokeStyle = '#00ff6a';
+  waveCtx.lineWidth = 1;
+  waveCtx.shadowColor = '#00ff6a';
+  waveCtx.shadowBlur = 4;
+  waveCtx.stroke();
+  waveCtx.shadowBlur = 0;
+  waveFrame += 2;
+}
+
+// ─── GAME OVER ───
+function triggerDeath() {
+  state = 'dead';
+  spawnParticles(player.x, player.y, 'rgba(255,61,61,', 20);
+  document.getElementById('goScore').textContent = score;
+  document.getElementById('goDist').textContent = Math.floor(distance) + 'M';
+  document.getElementById('goLevel').textContent = level;
+  document.getElementById('goNodes').textContent = nodesCollected;
+  setTimeout(() => {
+    document.getElementById('gameOverScreen').style.display = 'flex';
+  }, 1200);
+}
+
+// ─── MAIN LOOP ───
+function loop() {
+  requestAnimationFrame(loop);
+  frame++;
+
+  // Background
+  ctx.fillStyle = '#030a06';
+  ctx.fillRect(0, 0, W, H);
+  drawBackground();
+
+  // Sidebar animations
+  drawNeural();
+  drawWave();
+
+  if (state !== 'playing') {
+    // Draw static terrain on idle/dead
+    if (terrainTop.length) {
+      drawTerrain();
+      drawHelicopter();
+    }
+    drawParticles();
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= p.decay; p.size *= 0.97; });
+    return;
+  }
+
+  // ─── UPDATE ───
+  const thrust = keys['Space'] || keys['ArrowUp'];
+  const down   = keys['ArrowDown'];
+  const right  = keys['ArrowRight'];
+  const left   = keys['ArrowLeft'];
+
+  player.thrust = thrust;
+  if (thrust) player.vy -= 0.38;
+  if (down)   player.vy += 0.28;
+  player.vy += 0.18; // gravity
+  player.vy = Math.max(-5, Math.min(5, player.vy));
+  player.y += player.vy;
+
+  if (right) speedMult = Math.min(3.0, speedMult + 0.01);
+  if (left)  speedMult = Math.max(0.5, speedMult - 0.01);
+  if (!right && !left) speedMult += (1.0 - speedMult) * 0.01;
+
+  player.y = Math.max(20, Math.min(H - 20, player.y));
+
+  scrollTerrain();
+  distance += speed * speedMult * 0.05;
+  score += Math.floor(speed * speedMult);
+
+  // Level up
+  const newLevel = Math.floor(distance / 300) + 1;
+  if (newLevel > level) {
+    level = newLevel;
+    flash(`// LEVEL ${level} — THREAT ESCALATING //`);
+  }
+
+  // Spawn obstacles
+  obstacleCooldown = Math.max(0, obstacleCooldown - 1);
+  if (Math.random() < 0.03 + level * 0.005) spawnObstacle();
+
+  // Spawn nodes
+  nodeCooldown = Math.max(0, nodeCooldown - 1);
+  if (nodeCooldown <= 0) spawnNode();
+
+  // Update obstacles
+  obstacles.forEach(ob => {
+    ob.x += ob.vx;
+    ob.y += ob.vy;
+    ob.rot = ob.type === 'missile' ? Math.atan2(-ob.vy, -ob.vx) : 0;
+    ob.wobble = (ob.wobble || 0) + 0.05;
+    if (ob.type === 'drone') ob.y += Math.sin(ob.wobble) * 0.5;
+
+    // Missile tracking
+    if (ob.type === 'missile') {
+      const dy = player.y - ob.y;
+      ob.vy += dy * 0.003;
+      ob.vy = Math.max(-3, Math.min(3, ob.vy));
+    }
+
+    // Collision
+    if (!ob.dead && rectsOverlap(
+      player.x - player.w/2, player.y - player.h/2, player.w, player.h,
+      ob.x - ob.w/2, ob.y - ob.h/2, ob.w, ob.h
+    )) {
+      ob.dead = true;
+      const dmg = ob.type === 'missile' ? 35 : 25;
+      hp -= dmg;
+      spawnParticles(ob.x, ob.y, 'rgba(255,61,61,', 12);
+      spawnParticles(player.x, player.y, 'rgba(255,183,0,', 6);
+      flash(ob.type === 'missile' ? '⚠ MISSILE IMPACT — HULL BREACH' : '⚠ DRONE COLLISION — SYSTEMS DAMAGE');
+      if (hp <= 0) { hp = 0; triggerDeath(); }
+    }
+  });
+  obstacles = obstacles.filter(ob => !ob.dead && ob.x > -60);
+
+  // Update nodes
+  nodes.forEach(nd => {
+    nd.x -= speed * speedMult;
+    if (!nd.collected && Math.hypot(nd.x - player.x, nd.y - player.y) < nd.r + 14) {
+      nd.collected = true;
+      nodesCollected++;
+      score += 500;
+      hp = Math.min(100, hp + 5);
+      spawnParticles(nd.x, nd.y, 'rgba(0,229,204,', 10);
+      flash('// DATA NODE SECURED +500 //');
+    }
+  });
+  nodes = nodes.filter(nd => !nd.collected && nd.x > -20);
+
+  // Terrain collision
+  if (checkTerrainCollision()) {
+    hp -= 4;
+    spawnParticles(player.x, player.y, 'rgba(255,61,61,', 4);
+    if (hp <= 0) { hp = 0; triggerDeath(); }
+  }
+
+  // Particles
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= p.decay; p.vx *= 0.95; p.vy *= 0.95; });
+  particles = particles.filter(p => p.life > 0);
+
+  // ─── DRAW ───
+  drawTerrain();
+  nodes.forEach(drawNode);
+  obstacles.forEach(drawObstacle);
+  drawParticles();
+  drawHelicopter();
+
+  // HUD overlay on canvas
+  // Altitude line
+  ctx.strokeStyle = 'rgba(0,255,106,0.08)';
+  ctx.setLineDash([4, 8]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, player.y);
+  ctx.lineTo(player.x - 40, player.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  updateHUD();
+}
+
+// ─── INITIAL TERRAIN FOR IDLE ───
+initTerrain();
+loop();
+</script>
+</body>
+</html>
